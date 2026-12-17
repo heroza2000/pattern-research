@@ -1,0 +1,17 @@
+variant,sector,n,recall,misread_as_semis
+raw,consumer,10,0.3,0.0
+raw,financials,9,0.3333333333333333,0.0
+raw,healthcare,8,0.625,0.0
+raw,industrials,8,0.5,0.0
+raw,mega_tech,8,0.0,0.375
+raw,other,3,0.0,0.0
+raw,semis,25,0.76,0.76
+raw,software,7,0.2857142857142857,0.0
+residual,consumer,10,0.3,0.0
+residual,financials,9,0.6666666666666666,0.0
+residual,healthcare,8,0.125,0.0
+residual,industrials,8,0.0,0.0
+residual,mega_tech,8,0.25,0.25
+residual,other,3,0.0,0.0
+residual,semis,25,0.76,0.76
+residual,software,7,0.5714285714285714,0.0

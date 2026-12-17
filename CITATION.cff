@@ -1,0 +1,50 @@
+cff-version: 1.2.0
+message: "If you use this software or its results, please cite it as below."
+title: "PATTERN: statistical decision theory for classifying equity return series into latent categories"
+abstract: >-
+  A two-part pattern-recognition study on 78 US equities over 2,513 trading
+  days. Part one plants Gaussian classes at known Mahalanobis separation and
+  measures what a Bayes rule and a dispersion-minimising clustering recover
+  against criteria fixed in advance. Part two asks the same estimators to
+  recover sector membership from real return series, with and without the
+  leading principal component. Labels are worth about two Mahalanobis units;
+  pooling one covariance beats estimating one per class everywhere tested;
+  heavy tails do not degrade the Gaussian-assuming rule; and sector structure
+  survives the factor control that removed 95 percent of lead-lag structure on
+  the same panel, while the sectors that are identifiable change completely.
+type: software
+license: MIT
+version: 0.1.0
+date-released: "2026-12-17"
+repository-code: "https://github.com/heroza2000/pattern-research"
+authors:
+  - family-names: Ozagho
+    given-names: Hero
+    orcid: "https://orcid.org/0009-0005-2220-325X"
+    affiliation: "Ozagho Innovations LLC"
+keywords:
+  - pattern recognition
+  - Bayesian classification
+  - Mahalanobis distance
+  - discriminant analysis
+  - cluster validation
+  - surrogate data
+references:
+  - type: article
+    title: "Factor structure and apparent causal precedence in US equity returns"
+    authors:
+      - family-names: Ozagho
+        given-names: Hero
+    url: "https://ssrn.com/abstract=7822378"
+  - type: article
+    title: "Measurement and signature intelligence for equity price series"
+    authors:
+      - family-names: Ozagho
+        given-names: Hero
+    url: "https://ssrn.com/abstract=7823378"
+  - type: article
+    title: "Financial intelligence from institutional ownership networks"
+    authors:
+      - family-names: Ozagho
+        given-names: Hero
+    url: "https://ssrn.com/abstract=7826598"

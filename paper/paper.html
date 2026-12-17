@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pattern Recognition for Equity Return Series: What Statistical Decision Theory Can and Cannot Recover</title>
+<link rel="stylesheet" href="ieee.css">
+</head>
+<body>
+
+<div id="titleblock">
+  <h1>Pattern Recognition for Equity Return Series</h1>
+  <p class="sub">What Statistical Decision Theory Can and Cannot Recover from Ten Years of Daily Data</p>
+  <p class="author">Hero Ozagho</p>
+  <p class="affil">Founder and CEO, Ozagho Innovations LLC, Irvine, California<br>
+  ORCID 0009-0005-2220-325X &middot; <a href="mailto:info@ozaghoinnovations.com">info@ozaghoinnovations.com</a></p>
+</div>
+
+<div id="abstract">
+<p class="noindent"><span class="lead">Abstract&mdash;</span>Pattern recognition assigns an observation to the class
+with the highest posterior probability, and under Gaussian class-conditionals that rule reduces to a
+Mahalanobis distance corrected by the class prior. This paper asks what that machinery recovers when
+the observations are equity return series and the latent categories are sectors. The study has two
+halves. In the first, classes are planted with known means, known covariance and a known Mahalanobis
+separation, and recovery is measured against criteria fixed before the study ran: balanced accuracy
+of 0.70 for the supervised rule, adjusted Rand index of 0.50 for unsupervised clustering. In the
+second, the same estimators are applied to 78 US equities over 2,513 trading days and asked to
+recover the sector each name belongs to, first from raw returns and then with the leading principal
+component projected out. Three results stand out, and two of them contradicted the expectations
+recorded before the runs. Labels are worth about two Mahalanobis units: unsupervised recovery needs
+classes roughly twice as far apart as the supervised rule does, and more data does not close the gap.
+Pooling one covariance across classes beats estimating one per class at every grid point tested, so
+the more flexible quadratic boundary is the worse estimator throughout. And sector structure, unlike
+the lead-lag structure found on this same panel by a companion study, does not dissolve when the
+common market factor is removed &mdash; balanced accuracy moves from 0.351 to 0.334 &mdash; though
+the stable aggregate conceals a complete reshuffle of which sectors are identifiable. Every real-data
+number beats its permutation null decisively and none reaches the recovery criteria. Sector membership
+is detectable in the shape of a return series and is not recoverable from it.</p>
+</div>
+
+<div id="cols">
+
+<h2>I. Introduction</h2>
+
+<p class="first">A classifier that is handed labels and a classifier that must discover them are
+usually discussed as two methods for one problem. They are not. The supervised rule is told where the
+classes are and has only to draw the boundary; the unsupervised one must find the classes and the
+boundary at once, from the same data. How much that difference is worth, in units that transfer
+between problems, is rarely measured.</p>
+
+<p>This paper measures it, and then asks what the answer implies for a specific question: whether the
+sectors an equity is conventionally assigned to are recoverable from the shape of its returns.</p>
+
+<p>The decision rule is the standard one. An observation <em>x</em> is assigned to the class with the
+highest posterior, combining the class prior with the likelihood of observing <em>x</em> under that
+class:</p>
+
+<p class="eq">&omega;*(<em>x</em>) = argmax<sub>i</sub> &nbsp; <em>p</em>(<em>x</em> | &omega;<sub>i</sub>) <em>P</em>(&omega;<sub>i</sub>)</p>
+
+<p class="noindent">Under Gaussian class-conditionals the logarithm of that quantity is, up to a
+constant shared by every class,</p>
+
+<p class="eq">&minus;&frac12; <em>D</em><sub>M</sub>(<em>x</em>, <em>m</em><sub>i</sub>)<sup>2</sup> &minus; &frac12; log |<em>S</em><sub>i</sub>| + log <em>P</em>(&omega;<sub>i</sub>)</p>
+
+<p class="noindent">where <em>D</em><sub>M</sub> is the Mahalanobis distance</p>
+
+<p class="eq"><em>D</em><sub>M</sub>(<em>x</em>, <em>m</em><sub>i</sub>) = [ (<em>x</em> &minus; <em>m</em><sub>i</sub>)<sup>T</sup> <em>S</em><sub>i</sub><sup>&minus;1</sup> (<em>x</em> &minus; <em>m</em><sub>i</sub>) ]<sup>&frac12;</sup></p>
+
+<p class="noindent">and <em>m</em><sub>i</sub>, <em>S</em><sub>i</sub> are the class mean and covariance.
+The decision boundary is therefore a distance that accounts for feature covariance, corrected by the
+volume of the class and by the prior. Pooling the covariance across classes removes the log-volume
+term and turns the boundary from quadratic into linear.</p>
+
+<p>Where the classes are unknown, structure is recovered instead by minimising within-cluster
+dispersion:</p>
+
+<p class="eq">min<sub>{<em>m</em><sub>k</sub>}</sub> &nbsp; &Sigma;<sub>k</sub> &Sigma;<sub><em>x</em> &isin; <em>C</em><sub>k</sub></sub> &nbsp; ||<em>x</em> &minus; <em>m</em><sub>k</sub>||<sup>2</sup></p>
+
+<p class="noindent">This objective has a property that governs everything said about it below: it is
+always satisfiable. Run on isotropic noise containing no classes whatever, it returns <em>k</em> tidy
+groups, a finite dispersion and a silhouette that reads like a finding. No partition certifies itself.
+Every cluster result in this paper is therefore stated against a null in which no clusters exist.</p>
+
+<p>The universe, the panel and the factor control are shared with three companion studies on the same
+data [1]&ndash;[3], which makes one comparison available that a standalone study could not make. The
+lead-lag study [3] found that 2,240 of 6,006 apparent directed relationships survived multiple-testing
+correction on raw returns, and 105 survived once a single common factor was projected out: 95% of the
+apparent structure was shared market exposure. Whether category structure behaves the same way is an
+empirical question with a clean test, and this paper runs it.</p>
+
+<h2>II. Related Work</h2>
+
+<p class="first">The decision-theoretic framing is Duda, Hart and Stork [4]; the Mahalanobis distance
+and its role as the natural metric under Gaussian class-conditionals is older [5]. Lloyd's algorithm
+[6] and k-means++ seeding [7] are standard, as is the adjusted Rand index [8] for comparing partitions
+without crediting chance agreement. The gap statistic [9] supplies the reference distribution for
+choosing a cluster count.</p>
+
+<p>Two threads matter more than the methods themselves. The first is that covariance estimated from
+small samples in moderate dimension is badly conditioned, and shrinkage toward a structured target is
+the standard remedy [10]. The second is surrogate data testing [11]: phase randomisation preserves
+each series' marginal distribution and autocorrelation while destroying relationships between series,
+which separates structure that lives in the cross-section from structure that lives in each series
+alone.</p>
+
+<p>Applications of clustering to equity returns are numerous and typically report a partition with a
+validity index attached. The gap this paper addresses is not methodological novelty. It is that the
+partition is rarely read against a null, the separation of the recovered classes is rarely reported in
+any unit that transfers, and the ground-truth question &mdash; how far apart would classes have to be
+before this estimator could find them at this sample size &mdash; is rarely asked at all.</p>
+
+<h2>III. Method</h2>
+
+<h3>A. Criteria, fixed in advance</h3>
+
+<p class="first">Declared before any result was seen and not moved afterwards:</p>
+
+<p class="eq">supervised recovered &hArr; balanced accuracy &ge; 0.70<br>
+unsupervised recovered &hArr; adjusted Rand index &ge; 0.50</p>
+
+<p class="noindent">Both are lenient. Balanced accuracy &mdash; mean per-class recall &mdash; is used
+rather than plain accuracy because the sector classes are unequal enough that calling every name a
+semiconductor scores 32% while learning nothing. A configuration that fails these thresholds has not
+been classified imprecisely; its categories have not been recovered.</p>
+
+<h3>B. Planted classes</h3>
+
+<p class="first">Part A draws <em>k</em> equidistant Gaussian classes in <em>p</em> dimensions whose
+mutual Mahalanobis separation is set by the caller. Separation is the right axis to sweep because it
+is invariant to any linear rescaling of the features, and because for two equal-prior classes under a
+shared covariance it fixes the optimal error rate exactly at &Phi;(&minus;<em>D</em>/2) &mdash; a floor
+every measured number can be read against. The shared covariance is given off-diagonal structure; with
+an identity covariance Mahalanobis and Euclidean distance coincide and the study could say nothing
+about why the metric matters.</p>
+
+<p>Training and test sets are drawn from one configuration and split, not generated from two seeded
+calls. An early version of this harness seeded them separately, which silently re-drew the class means
+and the covariance, and reported a Bayes classifier pinned at chance for every separation. The defect
+announced itself as a result.</p>
+
+<h3>C. Features and the factor control</h3>
+
+<p class="first">The panel is daily closes for the universe of [1], restricted to the 78 names with
+complete history over 2,513 trading days from 13 December 2016 to 11 December 2026. Each name is
+summarised by ten features computed over its whole series: mean return, volatility, skewness, excess
+kurtosis, first-order autocorrelation, volatility of volatility, downside share, maximum drawdown,
+beta to the cross-sectional mean, and idiosyncratic variance share.</p>
+
+<p>One name is therefore one observation, and the sample size is 78 rather than 2,513. This is a
+deliberate choice and it is the binding constraint on everything in Part B. A study of daily
+cross-sections would have thousands of observations and would be answering a different question.</p>
+
+<p>The factor control builds the identical feature set from returns with the leading principal
+component of the correlation matrix projected out. The component is taken from the correlation matrix
+rather than the covariance matrix so that a single high-variance name cannot define it.</p>
+
+<h3>D. Nulls</h3>
+
+<p class="first">Supervised accuracy is leave-one-out; at <em>n</em> = 78 with a three-member class a
+train/test split is not available. Every number is reported against a permutation null in which the
+labels are shuffled and everything else held, which answers whether the result could have arisen from
+these class sizes alone. Cluster agreement is additionally reported against a phase-randomised
+surrogate, in which each name keeps its own distribution and autocorrelation while the cross-section is
+destroyed.</p>
+
+<p>Covariances are shrunk toward a scaled identity at &gamma; = 0.20, fixed in advance. Without
+shrinkage, classes with fewer members than features have no estimable covariance and the Mahalanobis
+distance is undefined; this is not a refinement but a precondition.</p>
+
+<h2>IV. What Separation Buys</h2>
+
+<figure>
+  <img src="figs/fig1_supervision_gap.png" alt="Recovery against Mahalanobis separation for the Bayes rule and for k-means">
+  <figcaption><span class="lbl">Fig. 1.</span> Recovery against planted separation, ten features,
+  three equidistant classes, 100 replications per point. The supervised rule crosses its threshold
+  between separations 2 and 3; k-means does not cross its own until 4, and the gap is almost unchanged
+  by raising the sample from 25 per class to 200.</figcaption>
+</figure>
+
+<p class="first">Table I gives the smallest separation at which each method recovers, at ten features.</p>
+
+<table>
+<caption><span class="lbl">Table I.</span> Smallest separation recovered</caption>
+<thead><tr><th>per class</th><th class="num">Bayes</th><th class="num">k-means</th></tr></thead>
+<tbody>
+<tr><td>10</td><td class="num">3.0</td><td class="num">not within 4.0</td></tr>
+<tr><td>25</td><td class="num">3.0</td><td class="num">4.0</td></tr>
+<tr><td>50</td><td class="num">2.0</td><td class="num">4.0</td></tr>
+<tr><td>200</td><td class="num">2.0</td><td class="num">4.0</td></tr>
+</tbody>
+</table>
+
+<p>At separation 2.0 with 25 per class the Bayes rule reaches 0.691 balanced accuracy against an error
+floor of 0.159, while k-means reaches an adjusted Rand index of 0.037. Labels are worth roughly two
+Mahalanobis units, and the gap is not a small-sample artifact: at 200 per class the supervised rule
+recovers from separation 2.0 and k-means still requires 4.0. Increasing the data does not substitute
+for knowing what the classes are.</p>
+
+<h3>A. Flexibility that the sample cannot pay for</h3>
+
+<figure>
+  <img src="figs/fig2_covariance_cost.png" alt="Balanced accuracy against feature count for pooled and per-class covariance">
+  <figcaption><span class="lbl">Fig. 2.</span> Pooling one covariance across classes against
+  estimating one per class, at separation 2.0. The quadratic boundary is the more flexible model and
+  the worse estimator at every grid point tested.</figcaption>
+</figure>
+
+<p class="first">The quadratic boundary can represent everything the linear one can and more. It loses
+anyway, by 0.027 of balanced accuracy at two features and ten per class, widening to 0.104 at twenty
+features. The loss persists at 200 per class, where the pooled rule still leads 0.726 to 0.666. A
+model that must estimate <em>k</em> covariances instead of one spends its sample on parameters before
+it spends it on the boundary.</p>
+
+<h3>B. The Gaussian assumption, priced</h3>
+
+<p class="first">Drawing the same configuration from a multivariate <em>t</em> with four degrees of
+freedom &mdash; identical means, identical covariance, identical separation, heavier tails &mdash;
+does not degrade the Gaussian-assuming rule. It improves it, from 0.691 to 0.760 at separation 2.0 and
+from 0.854 to 0.887 at 3.0. Unsupervised recovery improves more sharply still, from 0.177 to 0.328 at
+separation 3.0.</p>
+
+<p>This contradicted the expectation recorded before the run. At matched covariance the
+<em>t</em> places more mass near its centre than the Gaussian does, so classes separated by a fixed
+Mahalanobis distance overlap <em>less</em> where most of the observations are. Heavy tails are a
+problem for estimating the covariance, not for the boundary that the covariance implies. The
+assumption behind the discriminant is wrong on return data, and being wrong about it is not, by
+itself, expensive.</p>
+
+<h2>V. The Sectors</h2>
+
+<p class="first">Eight sectors, unequal: semiconductors 25, consumer 10, financials 9, healthcare 8,
+industrials 8, mega-cap technology 8, software 7, other 3. Chance balanced accuracy is 0.125.</p>
+
+<div class="wide">
+<table>
+<caption><span class="lbl">Table II.</span> Sector recovery, raw and with the common factor removed</caption>
+<thead><tr><th>method</th><th class="num">raw</th><th class="num">factor removed</th><th class="num">permutation null</th><th class="num">z</th><th class="num">p</th></tr></thead>
+<tbody>
+<tr><td>Bayes, pooled covariance (balanced accuracy)</td><td class="num">0.351</td><td class="num">0.334</td><td class="num">0.115</td><td class="num">7.4</td><td class="num">0.005</td></tr>
+<tr><td>Bayes, one covariance per class</td><td class="num">0.292</td><td class="num">0.249</td><td class="num">0.111</td><td class="num">4.9</td><td class="num">0.005</td></tr>
+<tr><td>k-means (adjusted Rand index)</td><td class="num">0.154</td><td class="num">0.156</td><td class="num">&minus;0.001</td><td class="num">8.4</td><td class="num">0.001</td></tr>
+<tr class="sep"><td>k-means, phase-randomised surrogate</td><td class="num">0.057</td><td class="num">0.033</td><td class="num">&mdash;</td><td class="num">&mdash;</td><td class="num">&mdash;</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Every real-data figure beats its permutation null decisively. None reaches the recovery criteria.
+Sector membership is detectable in the shape of a return series and is not recoverable from it, and
+those are different claims that a p-value alone cannot separate.</p>
+
+<h3>A. The control that did nothing</h3>
+
+<p class="first">Removing the common factor moves balanced accuracy by 0.017 and cluster agreement by
+0.002. On this same panel the lead-lag study [3] lost 95% of its structure to the identical control.
+Category structure is not market exposure in disguise, and the second expectation recorded before this
+run was also wrong.</p>
+
+<h3>B. The reshuffle the aggregate hides</h3>
+
+<figure>
+  <img src="figs/fig3_sector_reshuffle.png" alt="Per-sector recall before and after removing the common factor">
+  <figcaption><span class="lbl">Fig. 3.</span> Leave-one-out recall per sector. The aggregate is
+  almost unchanged by the factor control; the composition is not. Healthcare and industrials collapse,
+  financials and software roughly double, and semiconductors do not move at all.</figcaption>
+</figure>
+
+<p class="first">Healthcare falls from 0.625 to 0.125 and industrials from 0.500 to 0.000: both were
+being identified through market exposure and neither survives its removal. Financials rise from 0.333
+to 0.667 and software from 0.286 to 0.571, having been obscured by it. Semiconductors sit at exactly
+19 of 25 in both variants, the one sector whose identifiability owes nothing to the common factor.</p>
+
+<p>A stable headline over a complete turnover is the kind of result that an aggregate alone would
+have reported as "no effect". The effect is large; it is simply orthogonal to the summary.</p>
+
+<p>Mega-cap technology is never once recovered from raw returns, and three of its eight names are
+assigned to semiconductors. That boundary is an artifact of how the universe was grouped rather than a
+distinction the returns support, and it is a limitation of the labels, not of the estimator.</p>
+
+<h3>C. Why recovery was not available</h3>
+
+<figure>
+  <img src="figs/fig4_separation.png" alt="Distribution of sector-pair separations against the recovery curve">
+  <figcaption><span class="lbl">Fig. 4.</span> Where the real sector pairs fall on the separation axis,
+  against the Part A recovery curve. The median pair sits at 2.03 and 43% of pairs fall below 2.0.</figcaption>
+</figure>
+
+<p class="first">Median separation between sector means is 2.03 on raw features and 2.06 on residual
+ones &mdash; the control does not move the geometry either. The closest pair, consumer against other,
+sits at 0.61; the furthest, healthcare against semiconductors, at 2.69. Part A says that at ten
+features and this sample size, supervised recovery requires separation near 3.0. The sectors are not
+far enough apart, and no choice of estimator repairs that.</p>
+
+<p>Two further checks point the same way. Under phase randomisation a third of the raw cluster
+agreement survives, 0.154 falling only to 0.057, so part of what looks like category structure is each
+series' own volatility and tail shape rather than any relationship between names. And the gap statistic
+chooses seven clusters on raw features and five on residual ones, against eight sectors.</p>
+
+<h2>VI. The Gaussian Assumption on Real Features</h2>
+
+<p class="first">Five of the ten features reject normality at the 5% level by Shapiro&ndash;Wilk. The
+two worst are the shape features themselves: excess kurtosis has cross-sectional skewness 2.40 and
+excess kurtosis 7.79; skewness has &minus;1.48 and 4.07. The assumption behind the Mahalanobis boundary
+is false on this data.</p>
+
+<p>Section IV-B measured what that costs under controlled conditions and found it costs nothing. The
+misspecification is real and is not what limits recovery here. Separation is. Reporting the failed
+assumption without pricing it would have invited the opposite conclusion.</p>
+
+<h2>VII. Threats to Validity</h2>
+
+<p class="first"><em>One observation per name.</em> Ten summary statistics over a decade gives
+<em>n</em> = 78. This is the binding constraint and it is a design choice; the question asked is about
+names, not days.</p>
+
+<p><em>The labels are coarse and were not built for this.</em> The sector grouping comes from the
+companion universe definition. Mega-cap technology against semiconductors is the clearest case where
+the label rather than the method is at fault, and a three-member "other" class cannot support a
+covariance. Both are reported rather than removed, so the class count stays honest.</p>
+
+<p><em>Six names dropped.</em> Requiring complete history removes exactly the names whose history is
+unusual &mdash; recent listings and acquisitions. Results are on the complete 78 rather than imputed.</p>
+
+<p><em>Equidistant planted classes.</em> Part A sweeps a configuration in which every pair is equally
+separated. Real sectors are not, and the spread of real pair separations from 0.61 to 2.69 is wider
+than the planted geometry represents. The Part A curve is therefore a guide to the scale at which
+recovery becomes possible, not a prediction of the real-data number.</p>
+
+<p><em>One factor.</em> The control removes the leading principal component. A richer factor model
+might remove more, and the finding that sector structure survives this control is a finding about this
+control.</p>
+
+<h2>VIII. Conclusion</h2>
+
+<p class="first">Three things were measured here that are usually assumed. Labels are worth about two
+Mahalanobis units of separation, and no amount of additional data substitutes for them. Pooling a
+covariance beats estimating one per class at every sample size tested, so the more flexible boundary is
+the worse estimator throughout the range that matters. And heavy tails, which violate the assumption
+the whole discriminant rests on, do not degrade it.</p>
+
+<p>On the data, sector membership is real in the returns and not recoverable from them. It survives
+the factor control that destroyed 95% of the lead-lag structure on the same panel, which says that
+category structure and precedence structure are different things with different relationships to the
+market factor. Beneath an aggregate that barely moves, which sectors are identifiable changes
+completely.</p>
+
+<p>The practical reading is narrow and worth stating plainly. A clustering of equity return series
+will return clusters. On this panel those clusters agree with sectors well beyond chance and far below
+anything that would support acting on them, and the reason is geometric rather than algorithmic: the
+categories are not far enough apart. Reporting the separation alongside the partition would make that
+visible, and it is one number.</p>
+
+<h2>Reproducibility</h2>
+
+<p class="first">Code, cached panel and the scripts producing every figure and table are at
+<a href="https://github.com/heroza2000/pattern-research">github.com/heroza2000/pattern-research</a>.
+Twenty tests pin the estimators against analytic results, including that measured Bayes error matches
+&Phi;(&minus;<em>D</em>/2), that the Mahalanobis distance is invariant to feature rescaling, and that
+k-means partitions structureless noise into <em>k</em> groups with finite dispersion.</p>
+
+<div id="refs">
+<h2>References</h2>
+<p>[1] H. Ozagho, "Unified Consensus Ranking Engine," SSRN 7822998, 2026.</p>
+<p>[2] H. Ozagho, "Measurement and signature intelligence for equity price series," SSRN 7823378, 2026.</p>
+<p>[3] H. Ozagho, "Factor structure and apparent causal precedence in US equity returns," SSRN 7822378, 2026.</p>
+<p>[4] R. O. Duda, P. E. Hart and D. G. Stork, <em>Pattern Classification</em>, 2nd ed. New York: Wiley, 2001.</p>
+<p>[5] P. C. Mahalanobis, "On the generalised distance in statistics," <em>Proc. Natl. Inst. Sci. India</em>, vol. 2, no. 1, pp. 49&ndash;55, 1936.</p>
+<p>[6] S. P. Lloyd, "Least squares quantization in PCM," <em>IEEE Trans. Inf. Theory</em>, vol. 28, no. 2, pp. 129&ndash;137, 1982.</p>
+<p>[7] D. Arthur and S. Vassilvitskii, "k-means++: the advantages of careful seeding," in <em>Proc. SODA</em>, 2007, pp. 1027&ndash;1035.</p>
+<p>[8] L. Hubert and P. Arabie, "Comparing partitions," <em>J. Classification</em>, vol. 2, no. 1, pp. 193&ndash;218, 1985.</p>
+<p>[9] R. Tibshirani, G. Walther and T. Hastie, "Estimating the number of clusters in a data set via the gap statistic," <em>J. R. Stat. Soc. B</em>, vol. 63, no. 2, pp. 411&ndash;423, 2001.</p>
+<p>[10] O. Ledoit and M. Wolf, "A well-conditioned estimator for large-dimensional covariance matrices," <em>J. Multivariate Anal.</em>, vol. 88, no. 2, pp. 365&ndash;411, 2004.</p>
+<p>[11] J. Theiler, S. Eubank, A. Longtin, B. Galdrikian and J. D. Farmer, "Testing for nonlinearity in time series: the method of surrogate data," <em>Physica D</em>, vol. 58, no. 1&ndash;4, pp. 77&ndash;94, 1992.</p>
+</div>
+
+</div>
+</body>
+</html>
