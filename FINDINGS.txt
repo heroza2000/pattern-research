@@ -10,6 +10,41 @@ Universe: 78 US equities with complete daily history, 2,513 days,
 2016-12-13 to 2026-12-11. The same panel as the companion studies.
 Ten features per name, each summarising its whole return series.
 
+Six estimators: Gaussian Bayes with pooled and with per-class
+covariance; 5-NN under Euclidean and Mahalanobis geometry; k-means;
+Ward linkage; Gaussian mixture with full covariances.
+
+
+A CORRECTION TO AN EARLIER VERSION OF THIS STUDY
+-------------------------------------------------
+
+The first run of Part B used all eight sector labels as given. Under
+that grouping, removing the leading principal component changed
+balanced accuracy from 0.351 to 0.334 and cluster agreement from
+0.154 to 0.156 -- a 5% fall and a 1% rise. We concluded that category
+structure owes the market factor essentially nothing, in sharp
+contrast to the lead-lag study on the same panel, which lost 95% of
+its structure to the identical control.
+
+That conclusion was wrong. Two defects in the labels had suppressed
+the raw-returns figure, and a suppressed numerator hides the fall:
+
+  - a residual "other" class with three members, unlearnable by
+    construction, contributing a hard zero to one eighth of a
+    balanced accuracy;
+  - mega-cap technology separated from semiconductors, which splits
+    semiconductor manufacturers from semiconductor manufacturers.
+    Mega-cap technology is never once recovered, and three of its
+    eight names are classified as semis.
+
+With both repaired -- six classes, 75 names -- the factor control
+costs 29% of supervised recovery and 56% of cluster agreement.
+Substantial, and still of a different order from the 95% seen for
+lead-lag precedence.
+
+The general lesson: a control that appears to do nothing is the case
+most in need of a second look at the labels.
+
 
 PART A -- planted classes, known separation
 -------------------------------------------
@@ -27,17 +62,34 @@ Three equidistant Gaussian classes, correlated shared covariance,
          200          2.0         4.0
 
   At separation 2.0, 25 per class: Bayes 0.691 balanced accuracy,
-  k-means 0.037 ARI. The Bayes error floor at that separation is 0.159.
+  k-means 0.037 ARI. The Bayes error floor at that separation is
+  0.159.
 
-  Labels are worth roughly two Mahalanobis units. Unsupervised recovery
-  needs the classes about twice as far apart as supervised recovery does,
-  and more data does not close the gap: at 200 per class k-means still
-  requires separation 4.0.
+  Labels are worth roughly two Mahalanobis units. Unsupervised
+  recovery needs the classes about twice as far apart, and more data
+  does not close the gap: at 200 per class k-means still requires 4.0.
 
   k-means on isotropic noise with no classes present returns k tidy
-  clusters and a finite dispersion. The objective alone certifies nothing.
+  clusters and a finite dispersion. The objective alone certifies
+  nothing. Ward and the mixture behave the same way.
 
-Cost of estimating one covariance per class, at separation 2.0:
+All six estimators on the planted slice closest to the real problem
+(p = 10, 25 per class, median of 60 replications):
+
+                        D=2.0   D=3.0   D=4.0
+  Bayes, pooled         0.681   0.849   0.941
+  Bayes, per class      0.583   0.781   0.895
+  5-NN, Mahalanobis     0.581   0.747   0.844
+  5-NN, Euclidean       0.560   0.772   0.896
+  ---
+  k-means               0.044   0.220   0.576
+  Ward linkage          0.032   0.198   0.531
+  Gaussian mixture      0.028   0.148   0.390
+
+  (Supervised rows balanced accuracy, unsupervised rows ARI. Not on
+  a common scale; compared only within their own halves.)
+
+Cost of flexibility, at separation 2.0:
 
       p    n     pooled   per class
       2    10     0.716     0.689
@@ -45,10 +97,11 @@ Cost of estimating one covariance per class, at separation 2.0:
      20    10     0.557     0.453
      20   200     0.726     0.666
 
-  The quadratic boundary is more flexible and loses everywhere. At
-  p = 20 and 10 per class it gives up 0.104 of balanced accuracy for a
-  flexibility the sample cannot pay for. Pooling wins at every grid
-  point tested, including the largest sample.
+  The same pattern holds unsupervised. The mixture, free to fit
+  elliptical components, reaches 0.390 at separation 4.0 where plain
+  k-means reaches 0.576: three components in ten dimensions means 165
+  covariance parameters from 75 observations. Extra flexibility is
+  not affordable in either half of the problem at these sample sizes.
 
 Heavy tails (multivariate t, 4 df; same means, covariance, separation):
 
@@ -57,42 +110,38 @@ Heavy tails (multivariate t, 4 df; same means, covariance, separation):
       3.0      0.854 -> 0.887        0.177 -> 0.328
       4.0      0.941 -> 0.946        0.629 -> 0.702
 
-  Breaking the Gaussian assumption did not cost accuracy. It improved it.
-  This contradicted the expectation stated before the run. At matched
-  covariance the t concentrates more mass near its centre than the
-  Gaussian does, so the classes overlap less where most observations sit.
-  The assumption behind the discriminant is wrong on this data and the
-  wrongness is not, by itself, expensive.
+  Breaking the Gaussian assumption did not cost accuracy. It improved
+  it. This contradicted the expectation stated before the run. At
+  matched covariance the t concentrates more mass near its centre, so
+  classes overlap less where most observations sit.
 
 
 PART B -- do the sectors exist in the returns?
 -----------------------------------------------
 
-Eight sectors, unequal: semis 25, consumer 10, financials 9,
-healthcare 8, industrials 8, mega_tech 8, software 7, other 3.
-Leave-one-out at n = 78. Chance balanced accuracy is 0.125.
+Primary grouping: six classes over 75 names (residual class removed,
+mega-cap technology merged into semis). Chance balanced accuracy
+0.167. Leave-one-out throughout.
 
-                          raw      market factor removed
-  Bayes, pooled          0.351            0.334
-  Bayes, per class       0.292            0.249
-  k-means ARI            0.154            0.156
-  k-means ARI, phase
-    randomised surrogate 0.057            0.033
+                          raw     factor removed      z       p
+  Bayes, pooled          0.489        0.346        10.1    0.005
+  Bayes, per class       0.451        0.311         5.8    0.005
+  5-NN, Mahalanobis      0.469        0.343         7.6    0.005
+  5-NN, Euclidean        0.464        0.388         7.2    0.005
+  ---
+  k-means (ARI)          0.244        0.107        12.4    0.0005
+  Ward linkage           0.261        0.102        13.7    0.0005
+  Gaussian mixture       0.262        0.187        10.9    0.0005
 
-  All four real-data numbers beat their permutation null decisively
-  (z = 7.4, 4.9, 8.4 and 6.6; p <= 0.005). The structure is real.
+  Every figure beats its permutation null decisively. None reaches
+  the recovery criteria.
 
-  None of them reach the recovery criteria. Sector membership is
-  detectable in the shape of a return series and is not recoverable
-  from it.
+  Sector membership is detectable in the shape of a return series and
+  is not recoverable from it. Those are different claims and a
+  p-value alone cannot separate them.
 
-  Removing the common factor changes the aggregate by 0.017 -- nothing.
-  This contradicted the expectation stated before the run. The companion
-  lead-lag study on this same panel lost 95% of its structure to the same
-  control (2,240 pairs to 105). Category structure does not behave that
-  way: it is not market exposure in disguise.
-
-  But the aggregate hides a reshuffle. Per-sector recall:
+Per-sector recall, original eight-class grouping, where the aggregate
+barely moved while the composition did not:
 
       sector         n     raw   residual
       semis         25   0.760     0.760
@@ -104,42 +153,71 @@ Leave-one-out at n = 78. Chance balanced accuracy is 0.125.
       mega_tech      8   0.000     0.250
       other          3   0.000     0.000
 
-  Healthcare and industrials were being identified through market
-  exposure and collapse without it. Financials and software double.
-  Semiconductors sit at exactly 19 of 25 in both, the only sector whose
-  identifiability is independent of the market factor.
+  Healthcare and industrials were identified through market exposure
+  and collapse without it. Financials and software double.
+  Semiconductors sit at exactly 19 of 25 in both.
 
-  Mega-cap technology is never once recovered from raw returns; three of
-  its eight names are classified as semiconductors. The boundary between
-  those two labels is an artifact of how the universe was grouped, not a
-  distinction the returns support.
+Geometry:
 
   Mahalanobis separation between sector means: median 2.03 raw,
-  2.06 residual. Closest pair consumer/other at 0.61, furthest
-  healthcare/semis at 2.69. 43% of sector pairs sit below separation 2.0,
-  which Part A says is beneath supervised recovery at this sample size.
-  The sectors are not far enough apart for recovery to have been possible.
+  2.06 residual. Closest pair consumer/other 0.61, furthest
+  healthcare/semis 2.69. 43% of pairs below 2.0, where Part A says
+  this sample size needs about 3.0. The sectors are not far enough
+  apart, and no estimator repairs that.
 
-  Under phase randomisation -- each series keeping its own distribution
-  and autocorrelation while the cross-section is destroyed -- a third of
-  the raw cluster agreement survives (0.154 to 0.057). Part of what looks
-  like category structure is each series' own volatility and tail shape,
-  not any relationship between names.
+  Phase randomisation -- each series keeping its own distribution and
+  autocorrelation, cross-section destroyed -- leaves a third of the
+  raw cluster agreement standing (0.154 to 0.057). Part of what looks
+  like category structure is each series' own volatility and tail
+  shape.
 
-  Gap statistic chooses k = 7 on raw features and k = 5 on residual ones.
-  There are 8 sectors.
+  Gap statistic chooses k = 7 on raw features and k = 5 on residual
+  ones. There are 8 sectors.
+
+
+ROBUSTNESS
+----------
+
+Labels. Repairing the two defects raises balanced accuracy from 0.351
+to 0.489 (+39%) and ARI from 0.154 to 0.244 (+58%). Large, and it
+does not change the conclusion.
+
+Estimators. Four supervised span 0.451-0.489; three unsupervised span
+0.244-0.262. Nearest neighbours makes no distributional assumption and
+matches the Gaussian rule to within 0.025, which confirms on real data
+what Part A found on planted data: the false Gaussian assumption is
+not the binding constraint. The mixture matches k-means to within
+0.018, so neither is the spherical-cluster assumption.
+
+Features. Leave-one-feature-out against a full model of 0.489:
+
+      downside_share   -0.099
+      autocorr_lag1    -0.095
+      excess_kurtosis  -0.045
+      idio_share       -0.031
+      volatility       -0.021
+      vol_of_vol       -0.016
+      beta_to_mean     -0.005
+      mean_return       0.000
+      max_drawdown     +0.008
+      skewness         +0.024
+
+  No single feature carries more than a fifth of the result, so the
+  finding is not an artifact of one choice. Two features actively
+  hurt, so the set is not optimal either.
 
 
 PART C -- the Gaussian assumption
 ----------------------------------
 
   5 of 10 features reject normality at the 5% level (Shapiro-Wilk).
-  The worst are the two shape features: excess kurtosis has skewness
-  2.40 and excess kurtosis 7.79 across names; skewness has -1.48 and 4.07.
+  The worst are the shape features: excess kurtosis has skewness 2.40
+  and excess kurtosis 7.79 across names; skewness has -1.48 and 4.07.
 
-  The assumption behind the Mahalanobis boundary is false on this data.
-  Part A measured what that costs and the answer is nothing, so the
-  misspecification is not what limits recovery here. Separation is.
+  The assumption behind the Mahalanobis boundary is false on this
+  data. Part A priced that on planted data and the non-parametric
+  classifier priced it on real data; both say it costs nothing here.
+  Separation is what limits recovery.
 
 
 WHAT WOULD CHANGE THESE CONCLUSIONS
@@ -147,12 +225,15 @@ WHAT WOULD CHANGE THESE CONCLUSIONS
 
   Features. Ten summary statistics per name is a deliberate choice --
   one observation per name, so n = 78 is the real sample size. A study
-  on daily cross-sections would have thousands of observations and would
-  be answering a different question.
+  on daily cross-sections would be answering a different question.
 
-  Labels. The sector grouping is coarse and was not designed for this.
-  Mega-cap technology against semiconductors is the clearest case where
-  the label, not the method, is the problem.
+  Labels. Merging mega-cap technology into semiconductors fixes the
+  clearest incoherence, not the general problem that a hand-written
+  grouping is not a standard classification. A replication against
+  GICS is the obvious next step and is not done here.
 
-  Three names in "other" cannot support a class. It is reported rather
-  than dropped so the class count stays honest.
+  Shrinkage. The Mahalanobis distance is scale-invariant; shrinkage
+  toward trace(S)/p * I is not, because an inflated feature drags the
+  target with it. Standardising first keeps the target sensible. The
+  exact property holds only unshrunk, and a test pins both halves of
+  that statement.

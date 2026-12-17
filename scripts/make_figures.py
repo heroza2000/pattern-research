@@ -198,6 +198,79 @@ def fig4_separation(dpi: int) -> None:
     save(fig, "fig4_separation", dpi)
 
 
+def fig5_estimator_agreement(dpi: int) -> None:
+    """Six estimators, one answer. The result is not estimator-specific."""
+    r = pd.read_csv(R / "robustness.csv")
+    g = r[r.grouping == "merged"]
+    order = ["bayes_pooled", "bayes_per_class", "knn5_mahalanobis", "knn5_euclidean",
+             "gmm_full", "ward", "kmeans"]
+    pretty = {"bayes_pooled": "Bayes, pooled", "bayes_per_class": "Bayes, per class",
+              "knn5_mahalanobis": "5-NN, Mahalanobis", "knn5_euclidean": "5-NN, Euclidean",
+              "gmm_full": "Gaussian mixture", "ward": "Ward linkage", "kmeans": "k-means"}
+
+    fig, ax = plt.subplots(figsize=(6.2, 4.0))
+    off = 0.15
+    for i, est in enumerate(order):
+        row_raw = g[(g.estimator == est) & (g.variant == "raw")].iloc[0]
+        row_res = g[(g.estimator == est) & (g.variant == "residual")].iloc[0]
+        ax.plot([row_raw.score, row_res.score], [i + off, i - off], "-", color=GREY, lw=1.2, zorder=1)
+        ax.scatter(row_raw.score, i + off, s=46, color=BLUE, zorder=3,
+                   edgecolors="white", linewidths=0.8)
+        ax.scatter(row_res.score, i - off, s=46, color=VERM, zorder=3,
+                   edgecolors="white", linewidths=0.8)
+        if i == 0:
+            ax.annotate("raw returns", (row_raw.score, i + off), xytext=(10, 8),
+                        textcoords="offset points", fontsize=8, color=BLUE)
+            ax.annotate("market factor removed", (row_res.score, i - off), xytext=(-10, -16),
+                        textcoords="offset points", fontsize=8, color=VERM, ha="right")
+
+    # Row 0 renders at the bottom, so the supervised block is the lower one.
+    ax.axhline(3.5, color=INK, lw=0.6, ls=":")
+    ax.text(0.40, 3.60, "unsupervised  (adjusted Rand)", fontsize=7, color=GREY)
+    ax.text(0.02, 3.22, "supervised  (balanced accuracy)", fontsize=7, color=GREY)
+    ax.set_yticks(range(len(order)))
+    ax.set_yticklabels([pretty[e] for e in order], fontsize=8)
+    ax.set_xlabel("recovery of merged sector labels")
+    ax.set_xlim(0, 0.62)
+    ax.set_ylim(-0.7, len(order) - 0.3)
+    ax.grid(axis="y", visible=False)
+    save(fig, "fig5_estimator_agreement", dpi)
+
+
+def fig6_labels_and_factor(dpi: int) -> None:
+    """How much of the earlier null result was the labels."""
+    r = pd.read_csv(R / "robustness.csv")
+    schemes = ["all8", "no_small", "merged"]
+    names = {"all8": "all 8", "no_small": "drop n=3", "merged": "+ merge"}
+    x = np.arange(len(schemes))
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(6.4, 3.4), sharex=True)
+    for ax, est, lab in ((ax1, "bayes_pooled", "balanced accuracy"),
+                         (ax2, "kmeans", "adjusted Rand index")):
+        raw = [r[(r.grouping == s) & (r.estimator == est) & (r.variant == "raw")].score.iloc[0]
+               for s in schemes]
+        res = [r[(r.grouping == s) & (r.estimator == est) & (r.variant == "residual")].score.iloc[0]
+               for s in schemes]
+        ax.plot(x, raw, "-o", color=BLUE, lw=1.8, ms=5, mec="white", mew=0.8)
+        ax.plot(x, res, "-s", color=VERM, lw=1.8, ms=5, mec="white", mew=0.8)
+        for i in range(len(schemes)):
+            ax.annotate("", xy=(i, res[i]), xytext=(i, raw[i]),
+                        arrowprops=dict(arrowstyle="-", color=GREY, lw=0.8))
+        ax.set_xticks(x)
+        ax.set_xticklabels([names[s] for s in schemes], fontsize=7.5)
+        ax.set_xlabel("sector grouping", fontsize=8)
+        ax.set_ylabel(lab, fontsize=8)
+        ax.set_ylim(0, max(raw) * 1.35)
+        ax.tick_params(labelsize=8)
+
+    ax1.annotate("raw", (2, 0.489), xytext=(-4, 9), textcoords="offset points",
+                 fontsize=8, color=BLUE, ha="right")
+    ax1.annotate("factor removed", (2, 0.346), xytext=(-4, -18), textcoords="offset points",
+                 fontsize=8, color=VERM, ha="right")
+    fig.tight_layout()
+    save(fig, "fig6_labels_and_factor", dpi)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dpi", type=int, default=200)
@@ -207,6 +280,8 @@ def main() -> None:
     fig2_covariance_cost(args.dpi)
     fig3_sector_reshuffle(args.dpi)
     fig4_separation(args.dpi)
+    fig5_estimator_agreement(args.dpi)
+    fig6_labels_and_factor(args.dpi)
 
 
 if __name__ == "__main__":

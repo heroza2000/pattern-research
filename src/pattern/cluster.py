@@ -20,7 +20,10 @@ from dataclasses import dataclass
 
 import numpy as np
 
-__all__ = ["KMeansResult", "kmeans", "within_cluster_dispersion", "gap_statistic"]
+__all__ = [
+    "KMeansResult", "kmeans", "within_cluster_dispersion", "gap_statistic",
+    "ward_clusters", "gmm_clusters",
+]
 
 
 @dataclass(frozen=True)
@@ -149,3 +152,38 @@ def gap_statistic(
     sd = float(reference.std(ddof=1))
     se = sd * np.sqrt(1.0 + 1.0 / n_reference)
     return gap, se
+
+
+def ward_clusters(X: np.ndarray, k: int) -> np.ndarray:
+    """Agglomerative clustering with Ward linkage.
+
+    A different objective reached a different way: Ward merges the pair of
+    clusters whose union raises within-cluster variance least, building a
+    hierarchy bottom-up instead of relocating centroids. It shares k-means'
+    assumption that clusters are roughly spherical, so it is the right
+    control for whether the k-means result is an artifact of Lloyd's
+    algorithm rather than of the objective.
+    """
+    from sklearn.cluster import AgglomerativeClustering
+
+    return AgglomerativeClustering(n_clusters=k, linkage="ward").fit_predict(
+        np.asarray(X, dtype=float)
+    )
+
+
+def gmm_clusters(X: np.ndarray, k: int, *, seed: int = 0, n_init: int = 20) -> np.ndarray:
+    """Gaussian mixture with full covariances.
+
+    The estimator k-means should be compared against. k-means minimises
+    squared Euclidean distance, which assumes spherical clusters of equal
+    size; a mixture with full covariances allows each component its own
+    elliptical shape and so can, in principle, recover structure that
+    k-means cannot see. Where the two agree, the shape assumption was not
+    what was binding.
+    """
+    from sklearn.mixture import GaussianMixture
+
+    return GaussianMixture(
+        n_components=k, covariance_type="full", n_init=n_init,
+        reg_covar=1e-4, random_state=seed,
+    ).fit_predict(np.asarray(X, dtype=float))

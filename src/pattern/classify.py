@@ -28,6 +28,7 @@ import numpy as np
 from scipy import linalg
 
 __all__ = [
+    "KNearestNeighbours",
     "GaussianBayes",
     "mahalanobis",
     "class_separation",
@@ -177,3 +178,61 @@ class GaussianBayes:
         lp -= lp.max(axis=1, keepdims=True)
         p = np.exp(lp)
         return p / p.sum(axis=1, keepdims=True)
+
+
+@dataclass
+class KNearestNeighbours:
+    """Non-parametric classifier, as the control on everything above.
+
+    :class:`GaussianBayes` assumes Gaussian class-conditionals and Section VI
+    shows that assumption is false on these features. k-NN assumes nothing
+    about the densities, so if the sectors were recoverable and only the
+    Gaussian assumption stood in the way, this estimator would find them.
+
+    ``metric`` selects the geometry. ``"mahalanobis"`` uses the pooled
+    covariance, which separates two questions that are otherwise confounded:
+    whether the failure is the distributional assumption or the distance.
+    """
+
+    k: int = 5
+    metric: str = "euclidean"
+    shrinkage: float = 0.20
+
+    X_: np.ndarray | None = None
+    y_: np.ndarray | None = None
+    cov_: np.ndarray | None = None
+    classes_: np.ndarray | None = None
+
+    def fit(self, X: np.ndarray, y: np.ndarray) -> "KNearestNeighbours":
+        self.X_ = np.asarray(X, dtype=float)
+        self.y_ = np.asarray(y, dtype=int)
+        self.classes_ = np.unique(self.y_)
+        if self.metric == "mahalanobis":
+            S = np.cov(self.X_, rowvar=False, ddof=1)
+            self.cov_ = shrink_covariance(np.atleast_2d(S), self.shrinkage)
+        elif self.metric != "euclidean":
+            raise ValueError("metric must be 'euclidean' or 'mahalanobis'")
+        return self
+
+    def predict(self, X: np.ndarray) -> np.ndarray:
+        if self.X_ is None:
+            raise RuntimeError("fit first")
+        X = np.atleast_2d(np.asarray(X, dtype=float))
+        k = min(self.k, self.X_.shape[0])
+        out = np.empty(X.shape[0], dtype=int)
+
+        for i, x in enumerate(X):
+            if self.metric == "mahalanobis":
+                d = mahalanobis(self.X_, x, self.cov_)
+            else:
+                d = np.linalg.norm(self.X_ - x, axis=1)
+            nearest = self.y_[np.argsort(d, kind="stable")[:k]]
+            counts = np.bincount(nearest, minlength=int(self.classes_.max()) + 1)
+            # Ties go to the class whose nearest member is closest, not to
+            # whichever label happens to sort first.
+            best = np.flatnonzero(counts == counts.max())
+            if best.size == 1:
+                out[i] = best[0]
+            else:
+                out[i] = min(best, key=lambda c: d[self.y_ == c].min())
+        return out

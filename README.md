@@ -46,64 +46,71 @@ recovers planted classes from separation 2–3; k-means needs 4, and raising
 the sample from 25 per class to 200 does not close the gap. More data does
 not substitute for knowing what the classes are.
 
-**The more flexible boundary is the worse estimator.** Pooling one covariance
-across classes beats fitting one per class at every grid point tested — by
-0.027 balanced accuracy at two features and ten per class, widening to 0.104
-at twenty features, and still 0.060 at 200 per class.
+**Added flexibility costs more than it buys — in both halves.** Pooling one
+covariance beats fitting one per class at every grid point tested, by up to
+0.104 balanced accuracy. The same holds unsupervised: a Gaussian mixture with
+full covariances reaches ARI 0.390 at separation 4.0 where plain k-means
+reaches 0.576, because three components in ten dimensions means 165
+covariance parameters from 75 observations.
 
 **Heavy tails do not cost anything.** Drawn from a multivariate t with four
 degrees of freedom at matched covariance and separation, the Gaussian-assuming
 rule gets *better*, 0.691 to 0.760. This contradicted the expectation recorded
-before the run. The assumption behind the discriminant is false on return data
-and being wrong about it is not, by itself, expensive.
+before the run, and a non-parametric classifier confirms it on the real data
+by matching the Gaussian rule to within 0.025.
 
-**Sector structure survives the factor control.** Balanced accuracy moves from
-0.351 to 0.334 when the common market factor is removed. The companion
-lead-lag study lost 95% of its structure to the identical control on the same
-panel. This also contradicted the expectation recorded before the run.
+**Nothing recovers the sectors, and it is not the estimator's fault.** Across
+six estimators — parametric and non-parametric, supervised and unsupervised —
+every result beats its permutation null decisively (z from 5.8 to 13.7) and
+none reaches the criteria. The supervised four span 0.451–0.489; the
+unsupervised three span 0.244–0.262. The limit is geometric: median separation
+between sector means is 2.03, where this sample size needs about 3.0.
 
-**But the stable aggregate hides a complete reshuffle.** Healthcare falls from
-0.625 recall to 0.125 and industrials from 0.500 to 0.000; financials and
-software roughly double. Semiconductors sit at exactly 19 of 25 in both.
+**One earlier conclusion of ours did not survive the robustness pass.** Under
+the eight-class grouping as given, the market factor appeared to account for
+almost none of the recoverable structure — 0.351 to 0.334. That was an
+artifact of an unlearnable three-member class and a split that separates
+semiconductor manufacturers from semiconductor manufacturers. Repaired, the
+factor accounts for **29% of supervised recovery and 56% of cluster
+agreement** — large, though still short of the 95% it accounted for in
+lead-lag structure on the same panel.
 
-**And nothing is recovered.** Every real-data number beats its permutation
-null decisively (z = 7.4, 4.9, 8.4, 6.6) and none reaches the criteria. Sector
-membership is detectable in the shape of a return series and is not
-recoverable from it. The reason is geometric: median separation between sector
-means is 2.03, and 43% of pairs fall below 2.0.
-
-Full detail in [`FINDINGS.txt`](FINDINGS.txt); the argument is in
-[`paper/`](paper/).
+Full detail in [`FINDINGS.txt`](FINDINGS.txt), including the correction; the
+argument is in [`paper/`](paper/).
 
 ## Layout
 
 ```
 src/pattern/
-    classify.py    Gaussian Bayes rule, Mahalanobis distance, shrinkage
-    cluster.py     Lloyd's algorithm, within-cluster dispersion, gap statistic
+    classify.py    Gaussian Bayes rule, Mahalanobis distance, k-NN, shrinkage
+    cluster.py     Lloyd's algorithm, Ward, Gaussian mixture, dispersion, gap
     simulate.py    planted classes at controlled separation; heavy-tailed variant
     validate.py    ARI, balanced accuracy, permutation and phase-randomised nulls
     data.py        panel loading, features, leading-component removal
     universe.py    the symbol list, shared verbatim with the companion studies
 
 scripts/
-    run_recovery.py   Part A: the planted-class sweep
-    run_sectors.py    Parts B and C: real data, nulls, normality
-    report.py         per-sector recall and confusion matrices
-    make_figures.py   the four figures
+    run_recovery.py             Part A: the planted-class sweep
+    run_estimator_comparison.py all six estimators on planted classes
+    run_sectors.py              Parts B and C: real data, nulls, normality
+    run_robustness.py           labels, estimators, feature sensitivity
+    report.py                   per-sector recall and confusion matrices
+    make_figures.py             the six figures
 
 results/    every CSV the paper quotes
 figures/    PNG and PDF
 paper/      paper.html + ieee.css -> PDF
-tests/      20 tests
+tests/      26 tests
 ```
 
 ## Running it
 
 ```bash
 pip install -e ".[dev]"
-python scripts/run_recovery.py     # ~4 min, 10,200 replications
-python scripts/run_sectors.py      # ~3 min
+python scripts/run_recovery.py              # ~4 min, 10,200 replications
+python scripts/run_estimator_comparison.py  # ~2 min
+python scripts/run_sectors.py               # ~3 min
+python scripts/run_robustness.py            # ~5 min
 python scripts/report.py
 python scripts/make_figures.py
 pytest -q
@@ -120,20 +127,22 @@ separations. Mahalanobis distance is invariant to multiplying one feature by
 1000 and another by 0.001. Shrinkage turns a singular five-observations-in-ten-
 dimensions covariance into a usable one, and the unshrunk version raises
 rather than silently returning a number. The prior moves the boundary. And
-k-means partitions structureless noise into k groups with finite dispersion —
-the property that makes every null in this study necessary.
+k-means, Ward and the mixture each partition structureless noise into k groups
+with finite dispersion — the property that makes every null in this study
+necessary. One test pins a trade-off rather than a property: the Mahalanobis
+metric is scale-invariant, and shrinkage breaks that invariance, which is why
+features are standardised before classification.
 
 ## Limitations worth knowing before citing
 
 One name is one observation, so the real sample size is 78, not 2,513. That is
 the binding constraint on everything in Part B.
 
-The sector grouping is coarse and was not designed for this. Mega-cap
-technology is never once recovered and three of its eight names are classified
-as semiconductors — that boundary is an artifact of the grouping, not a
-distinction the returns support. The three-member "other" class cannot support
-a covariance; it is reported rather than dropped so the class count stays
-honest.
+The sector grouping is coarse and was not designed for this. The two worst
+defects are repaired and reported both ways, but merging mega-cap technology
+into semiconductors fixes the clearest incoherence rather than the general
+problem that a hand-written grouping is not a standard classification. A
+replication against GICS is the obvious next step and is not done here.
 
 Requiring complete history drops six of 84 names, which is exactly the subset
 whose history is unusual.

@@ -66,15 +66,34 @@ them apart.
    look at the per-class breakdown before concluding a control did
    nothing.
 
-## Expectations that were wrong
+7. **A control that appears to do nothing is the case most in need of
+   a second look at the labels.** This one cost us a published
+   conclusion. See below.
+
+## Expectations that were wrong, and one conclusion that was
 
 Two predictions were recorded before the runs and both failed:
 
 - that heavy tails would degrade the Gaussian-assuming rule (they
   improved it);
-- that sector structure would dissolve under the factor control the way
-  lead-lag structure did (it did not move).
+- that sector structure would dissolve under the factor control the
+  way lead-lag structure did (under the labels as given, it did not
+  move).
 
-Both are in the paper as stated predictions that failed. Keep them there.
-A study that only reports the predictions that held is not reporting
-predictions.
+Keep both in the paper as stated predictions that failed. A study that
+only reports the predictions that held is not reporting predictions.
+
+The second one then went further. The first version of this study
+concluded from the eight-class grouping that the market factor
+accounted for essentially none of the recoverable category structure:
+0.351 to 0.334 supervised, 0.154 to 0.156 unsupervised. That was an
+artifact. A three-member class that cannot be learned and a split
+separating semiconductor manufacturers from semiconductor
+manufacturers had both suppressed the raw-returns figure, and a
+suppressed numerator hides the fall. Repaired, the control costs 29%
+and 56%.
+
+The paper reports the correction in the body, not in a footnote,
+because the original reading was ours and was wrong. Do not quietly
+replace it with the corrected number in a future revision; the
+mechanism is the more useful finding.
